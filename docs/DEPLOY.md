@@ -227,6 +227,44 @@ docker compose ps                                  # 네 컨테이너 모두 run
 - 카카오 로그인 후 예약 생성 확인
 - 콘솔에 CSP 오류가 없는지 확인 (`next.config.js` 의 CSP 가 API 주소를 자동으로 포함한다)
 
+### 5-1. 검색엔진 등록 (최초 1회, 사이트가 열린 뒤)
+
+두 서비스 모두 실제 사이트에 접속해 소유권을 확인하므로 `https://japkokorea.com` 이 열린 뒤에 한다.
+로그인과 버튼 누르기는 사람이 하고, 코드 쪽은 환경변수 두 개로 끝난다.
+
+**1) 확인 코드 받기**
+
+| 서비스 | 순서 |
+|---|---|
+| 구글 서치 콘솔 (search.google.com/search-console) | 속성 추가 → **URL 접두어** `https://japkokorea.com` → 다른 확인 방법 **HTML 태그** |
+| 네이버 서치어드바이저 (searchadvisor.naver.com) | 웹마스터 도구 → 사이트 등록 `https://japkokorea.com` → **HTML 태그** |
+
+화면에 `<meta name="..." content="abc123..." />` 가 나온다. **content 값만** 복사한다.
+
+**2) 서버에 넣고 다시 빌드**
+
+```bash
+# .env
+NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=구글_content_값
+NEXT_PUBLIC_NAVER_SITE_VERIFICATION=네이버_content_값
+```
+
+```bash
+docker compose up -d --build web
+curl -s https://japkokorea.com | grep -o '<meta name="[a-z-]*site-verification"[^>]*>'   # 두 줄이 나오면 성공
+```
+
+NEXT_PUBLIC 값은 빌드 때 들어가므로 `--build` 없이 재시작만 하면 반영되지 않는다.
+
+**3) 확인 누르고 사이트맵 제출**
+
+- 구글: **확인** → 왼쪽 **Sitemaps** 에 `sitemap.xml` 제출 → **URL 검사** 에 `/` 와 `/faq` 를 넣고 색인 생성 요청
+- 네이버: **소유확인** → 요청 > **사이트맵 제출** `https://japkokorea.com/sitemap.xml` → 요청 > **웹 페이지 수집** 에 `/faq` 요청 → 검증 > **robots.txt** 에서 수집 허용 확인
+- 빙(bing.com/webmasters): 구글 서치 콘솔 연결로 **가져오기** 를 고르면 확인 태그 없이 끝난다.
+  ChatGPT 검색이 빙 색인을 쓰므로 GEO 에는 이것도 해 둔다
+
+색인에 반영되기까지 며칠에서 몇 주 걸린다. 확인 태그는 등록 후에도 지우지 않는다(지우면 소유권이 풀린다).
+
 ---
 
 ## 6. 백업 (필수)
