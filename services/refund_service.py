@@ -6,7 +6,7 @@
   - 투어 일자 5일 이내에는 환불하지 않는다.
   - 투어 당일 취소와 노쇼는 별도로 택시 이용요금이 청구된다(현지 정산, 여기서 다루지 않는다).
 
-예약 변경 기한(RESERVATION_CHANGE_PLAN.md)과 같은 5일 기준을 쓴다.
+예약 변경 기한(docs/RESERVATION_CHANGE_PLAN.md)과 같은 5일 기준을 쓴다.
 정책을 바꾸면 src/app/refund/page.jsx, src/components/FAQ.jsx,
 src/products/common.js 를 함께 고쳐야 한다.
 """

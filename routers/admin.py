@@ -110,7 +110,7 @@ async def update_reservation_status(
     # 상태 변경은 결제·결제취소를 건드리지 않는다. 결제가 아직 라이브가
     # 아니어서 의도적으로 떼어 둔 상태다. 환불 규칙은
     # refund_service.calculate_refund_krw 에 그대로 있고, 결제를 붙일 때
-    # 여기서 호출하면 된다(RESERVATION_CHANGE_PLAN.md 9장).
+    # 여기서 호출하면 된다(docs/RESERVATION_CHANGE_PLAN.md 9장).
 
     try:
         result = change_reservation_status(

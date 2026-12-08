@@ -9,7 +9,7 @@
 #   docker compose logs -f
 #
 # MySQL 도 이 구성 안에서 돈다. 데이터는 mysql_data 볼륨에 남고, 백업은
-# scripts/backup-db.sh 로 뜬다(DEPLOY.md 참고).
+# scripts/backup-db.sh 로 뜬다(docs/DEPLOY.md 참고).
 #
 # 시간대: 백엔드 코드와 SQL 이 시간대 없는 now()/NOW() 를 쓴다. 개발 환경(맥의
 # 로컬 MySQL)이 한국 시간이라, 컨테이너도 전부 Asia/Seoul 로 맞춘다. 컨테이너

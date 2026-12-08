@@ -46,7 +46,7 @@ def ensure_reservation_tables() -> None:
                 "ALTER TABLE reservations ADD COLUMN quoted_at DATETIME(6) NULL",
                 "ALTER TABLE reservations ADD COLUMN quote_expires_at DATETIME(6) NULL",
                 "ALTER TABLE reservations ADD COLUMN quote_note TEXT NULL",
-                # 정규화/분석 (DB_DESIGN.md 4장)
+                # 정규화/분석 (docs/DB_DESIGN.md 4장)
                 "ALTER TABLE reservations ADD COLUMN course_id VARCHAR(64) NULL",
                 # 예약이 어느 상품에서 왔는지. 후기가 상품에 붙으려면 필요하다
                 # (코스는 자유 구성이면 비어 있어서 상품을 알 수 없다).
@@ -91,7 +91,7 @@ def ensure_reservation_tables() -> None:
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 """
             )
-            # 정규화된 경로(분석용) — DB_DESIGN.md 4.2
+            # 정규화된 경로(분석용) — docs/DB_DESIGN.md 4.2
             cursor.execute(
                 """
                 CREATE TABLE IF NOT EXISTS reservation_route_points (
@@ -113,7 +113,7 @@ def ensure_reservation_tables() -> None:
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 """
             )
-            # 상태 변경 이력(감사/퍼널 분석) — DB_DESIGN.md 4.3
+            # 상태 변경 이력(감사/퍼널 분석) — docs/DB_DESIGN.md 4.3
             cursor.execute(
                 """
                 CREATE TABLE IF NOT EXISTS reservation_status_history (
@@ -131,7 +131,7 @@ def ensure_reservation_tables() -> None:
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
                 """
             )
-            # 예약 변경 요청 — RESERVATION_CHANGE_PLAN.md
+            # 예약 변경 요청 — docs/RESERVATION_CHANGE_PLAN.md
             # 즉시 반영이 아니라 "신청"을 쌓아두고 운영자가 처리한다.
             # 요청 시점의 일정을 함께 남겨, 나중에 원본이 바뀌어도 무엇을
             # 무엇으로 바꿔달라고 했는지 추적할 수 있게 한다.

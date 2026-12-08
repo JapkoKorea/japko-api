@@ -342,7 +342,7 @@ async def request_cancel_reservation(
 
     # 취소는 결제·결제취소를 건드리지 않는다. 결제가 아직 라이브가 아니어서
     # 의도적으로 떼어 둔 상태다. 환불 규칙(refund_service)은 그대로 두고,
-    # 결제를 붙일 때 여기서 호출한다(RESERVATION_CHANGE_PLAN.md 9장).
+    # 결제를 붙일 때 여기서 호출한다(docs/RESERVATION_CHANGE_PLAN.md 9장).
     refund_result: dict[str, Any] = {"refunded": False, "reason": "payment_not_connected", "amount": 0}
 
     conn = _connect()

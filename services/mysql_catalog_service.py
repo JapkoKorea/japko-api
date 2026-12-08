@@ -1,6 +1,6 @@
 """코스/관광지 마스터 카탈로그 + 유저 role.
 
-DB_DESIGN.md 2장(코스/관광지 마스터)과 3.1(users.role)의 구현.
+docs/DB_DESIGN.md 2장(코스/관광지 마스터)과 3.1(users.role)의 구현.
 시드 출처는 웹 `src/data/tourCourses.js`(superset). 좌표는 Flutter 카탈로그에서 병합.
 공유 DB(japko_local)이므로 모든 변경은 추가형(IF NOT EXISTS / ADD COLUMN)으로만 한다.
 """

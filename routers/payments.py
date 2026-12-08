@@ -140,7 +140,7 @@ def _calculate_amount_krw(reservation: dict[str, Any]) -> int:
             )
         return int(amount)
 
-    # 투어 상품: 예약 시점 결제 금액은 "예약금"이다(PRICING_DEPOSIT_POLICY.md 1.1).
+    # 투어 상품: 예약 시점 결제 금액은 "예약금"이다(docs/PRICING_DEPOSIT_POLICY.md 1.1).
     # 실제 택시 요금(JPY)은 현지에서 정산하며 결제 금액에 포함하지 않는다.
     # 코스별 예약금이 지정돼 있으면 그 값을, 없으면 기본 예약금을 사용한다.
     duration = float(reservation.get("tour_duration_hours") or 0)
