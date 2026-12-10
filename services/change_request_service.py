@@ -1,6 +1,6 @@
 """예약 변경 요청 — 약관 기준 판정과 저장.
 
-상품 이용 규칙(src/products/common.js POLICIES)을 그대로 옮긴 규칙이다.
+상품 이용 규칙(newFront/src/products/common.js POLICIES)을 그대로 옮긴 규칙이다.
 
   - 투어 일자 5일 전까지 날짜를 변경할 수 있다.
   - 투어 일자 1일 전까지 이용 시간 변경을 신청할 수 있다.
@@ -22,7 +22,7 @@ from services.mysql_user_service import _connect
 
 LOCAL_TZ = ZoneInfo("Asia/Tokyo")
 
-# 약관 기준일. 값을 바꾸면 src/products/common.js 의 POLICIES 도 함께 고쳐야 한다.
+# 약관 기준일. 값을 바꾸면 newFront/src/products/common.js 의 POLICIES 도 함께 고쳐야 한다.
 DATE_CHANGE_MIN_DAYS = 5
 TIME_CHANGE_MIN_DAYS = 1
 

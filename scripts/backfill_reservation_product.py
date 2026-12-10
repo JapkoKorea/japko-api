@@ -6,7 +6,7 @@
 판정 규칙은 services/product_catalog.py 한 곳에 있다 — 신규 예약을 받을 때와
 같은 규칙이어야 과거·현재 예약이 다른 상품에 붙는 일이 없다.
 
-    python backend/scripts/backfill_reservation_product.py [--apply]
+    python scripts/backfill_reservation_product.py [--apply]
 
 --apply 없이 실행하면 무엇이 바뀔지만 보여준다.
 """
@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 from services.mysql_user_service import _connect  # noqa: E402
 from services.product_catalog import resolve_product_slug  # noqa: E402

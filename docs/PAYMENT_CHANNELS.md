@@ -89,10 +89,10 @@ NEXT_PUBLIC_KAKAO_CHANNEL_ID=_abcdEF
 
 | 파일 | 역할 |
 |------|------|
-| `backend/services/manual_payment_service.py` | 선언·확인·되돌리기, 결제 원장 |
-| `backend/services/naver_commerce_service.py` | 커머스 API 인증과 주문 대조 |
-| `backend/routers/payments.py` | 고객용 `transfer-info`, `declare` |
-| `backend/routers/admin.py` | 운영자 확인, 자동 확인, 연동 상태 |
-| `src/lib/reservationStatus.js` | 고객이 보는 단계 판정 (`customerStage`) |
+| `services/manual_payment_service.py` | 선언·확인·되돌리기, 결제 원장 |
+| `services/naver_commerce_service.py` | 커머스 API 인증과 주문 대조 |
+| `routers/payments.py` | 고객용 `transfer-info`, `declare` |
+| `routers/admin.py` | 운영자 확인, 자동 확인, 연동 상태 |
+| `newFront/src/lib/reservationStatus.js` | 고객이 보는 단계 판정 (`customerStage`) |
 | `mobile/lib/features/booking/domain/customer_stage.dart` | 모바일의 같은 규칙 |
-| `src/lib/kakaoChannel.js` | 카카오 채널 주소 (없으면 버튼을 만들지 않는다) |
+| `newFront/src/lib/kakaoChannel.js` | 카카오 채널 주소 (없으면 버튼을 만들지 않는다) |

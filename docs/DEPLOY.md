@@ -28,7 +28,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 사업자 정보 | `src/data/company.js` 의 값. 미입력 시 화면에 "확인 중" 으로 표시된다 |
+| 사업자 정보 | `newFront/src/data/company.js` 의 값. 미입력 시 화면에 "확인 중" 으로 표시된다 |
 | 카카오 개발자콘솔 | 웹/모바일 리다이렉트 URI 를 프로덕션 도메인으로 등록 |
 | Google Cloud | 지도 키를 브라우저용(리퍼러 제한)과 서버용(IP 제한) 두 개로 분리. 브라우저 키에 Maps JavaScript, Places, Routes API 가 켜져 있어야 한다 |
 | 도메인 | `japkokorea.com`, `api.japkokorea.com`. DNS 는 Cloudflare(무료)에 둔다 |
@@ -120,9 +120,15 @@ api.japkokorea.com    A   <서버 IP>   프록시: DNS only (회색 구름)
 
 ## 3. 배포
 
+저장소가 둘이다. 같은 폴더 아래 나란히 클론한다. compose 는 `japko-api` 에 있고,
+웹 이미지는 옆의 `newFront` 에서 빌드한다(`WEB_REPO_DIR`, 기본값 `../newFront`).
+`japko-api` 는 비공개 저장소라 서버에 읽기 전용 Deploy key 를 등록해 클론한다.
+
 ```bash
+cd ~
 git clone https://github.com/JapkoKorea/newFront.git
-cd newFront
+git clone git@github.com:JapkoKorea/japko-api.git
+cd japko-api
 cp .env.example .env      # 값 채우기 (아래)
 docker compose up -d --build
 docker compose logs -f
@@ -199,10 +205,10 @@ mysqldump -h127.0.0.1 -uroot -p --single-transaction --routines --triggers \
   | gzip > japko_local.sql.gz
 
 # 2) 서버로 복사
-scp japko_local.sql.gz ubuntu@<서버 IP>:~/newFront/
+scp japko_local.sql.gz ubuntu@<서버 IP>:~/japko-api/
 
 # 3) 서버에서 넣기 (yes 를 입력해야 진행된다)
-cd ~/newFront
+cd ~/japko-api
 scripts/restore-db.sh japko_local.sql.gz
 docker compose restart api
 ```
@@ -287,7 +293,7 @@ scripts/backup-db.sh
 
 # 매일 새벽 4시 자동 실행
 crontab -e
-0 4 * * * cd /home/ubuntu/newFront && scripts/backup-db.sh >> /home/ubuntu/backup.log 2>&1
+0 4 * * * cd /home/ubuntu/japko-api && scripts/backup-db.sh >> /home/ubuntu/backup.log 2>&1
 ```
 
 복원은 `scripts/restore-db.sh backups/japko-YYYYMMDD-HHMMSS.sql.gz`.
@@ -298,9 +304,10 @@ crontab -e
 ## 7. 업데이트
 
 ```bash
-cd ~/newFront
+cd ~/japko-api
 scripts/backup-db.sh           # 배포 전 백업
 git pull
+git -C ../newFront pull
 docker compose up -d --build
 docker compose logs -f api     # 기동 로그 확인
 ```
@@ -330,11 +337,13 @@ mysql -h127.0.0.1 -P13306 -ujapko -p japko_local
 
 ```bash
 nvm use 22.19.0                                     # arm64 Mac 에서 x64 node 를 쓰면 sharp 오류
-pnpm dev                                            # 웹 3000
-cd backend && uvicorn main:app --reload --port 5000  # API 5000
+pnpm dev                                    # newFront: 웹 3000
+uv run uvicorn main:app --reload --port 5000  # japko-api: API 5000
 ```
 
-로컬 `.env` 는 프론트 3000 / API 5000 / 맥의 MySQL 조합으로 맞춰져 있다.
+로컬 `.env` 는 저장소마다 따로 둔다. 웹(newFront)은 `NEXT_PUBLIC_*` 만, API(japko-api)는
+나머지를 쓴다. 프론트 3000 / API 5000 / 맥의 MySQL 조합으로 맞춘다.
+compose 를 로컬에서 시험할 때는 `.env` 에 `WEB_REPO_DIR=../japan-taxi-tour` 처럼 웹 폴더 경로를 준다.
 compose 를 로컬에서 시험할 때는 `MYSQL_USER` 가 root 가 아니어야 한다.
 
 ---

@@ -140,7 +140,7 @@ def _calculate_amount_krw(reservation: dict[str, Any]) -> int:
             )
         return int(amount)
 
-    # 투어 상품: 예약 시점 결제 금액은 "예약금"이다(docs/PRICING_DEPOSIT_POLICY.md 1.1).
+    # 투어 상품: 예약 시점 결제 금액은 "예약금"이다(newFront/docs/PRICING_DEPOSIT_POLICY.md 1.1).
     # 실제 택시 요금(JPY)은 현지에서 정산하며 결제 금액에 포함하지 않는다.
     # 코스별 예약금이 지정돼 있으면 그 값을, 없으면 기본 예약금을 사용한다.
     duration = float(reservation.get("tour_duration_hours") or 0)
@@ -153,7 +153,7 @@ def _calculate_amount_krw(reservation: dict[str, Any]) -> int:
     amount = int(reservation.get("course_deposit_krw") or default_deposit)
 
     # 당일 또는 전일 예약은 배차 조율 부담이 커서 예약금이 올라간다.
-    # 프론트의 src/lib/pricing.js 와 동일한 기준을 유지해야 한다.
+    # 프론트의 newFront/src/lib/pricing.js 와 동일한 기준을 유지해야 한다.
     if _is_last_minute(reservation.get("tour_date")):
         amount = max(amount, int(os.getenv("LAST_MINUTE_DEPOSIT_KRW", "20000")))
 

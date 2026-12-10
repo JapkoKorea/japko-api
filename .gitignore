@@ -1,0 +1,24 @@
+# 환경변수 (비밀값)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# DB 백업 덤프 (scripts/backup-db.sh)
+backups/
+
+# macOS / 에디터
+.DS_Store
+.vscode/
+.idea/
+
+# 도구 상태
+.claude/
+.omc/

@@ -1,14 +1,14 @@
 """취소에 따른 환불 금액 산정과 토스페이먼츠 결제 취소 처리.
 
-기준은 상품 이용 규칙(src/products/common.js POLICIES)이다.
+기준은 상품 이용 규칙(newFront/src/products/common.js POLICIES)이다.
 
   - 투어 일자 5일 전까지 취소하면 예약 수수료를 전액 환불한다.
   - 투어 일자 5일 이내에는 환불하지 않는다.
   - 투어 당일 취소와 노쇼는 별도로 택시 이용요금이 청구된다(현지 정산, 여기서 다루지 않는다).
 
 예약 변경 기한(docs/RESERVATION_CHANGE_PLAN.md)과 같은 5일 기준을 쓴다.
-정책을 바꾸면 src/app/refund/page.jsx, src/components/FAQ.jsx,
-src/products/common.js 를 함께 고쳐야 한다.
+정책을 바꾸면 newFront/src/app/refund/page.jsx, newFront/src/components/FAQ.jsx,
+newFront/src/products/common.js 를 함께 고쳐야 한다.
 """
 
 import base64

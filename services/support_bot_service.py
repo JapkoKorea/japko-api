@@ -9,7 +9,7 @@ LLM 을 쓰지 않는다. 요금·기한 같은 사실을 지어내면 안 되�
 정책 상수에서 직접 문장을 만든다. japko/Backend 의 예약 정보 추출
 에이전트(reservation_kakaobiz)를 붙이는 것은 다음 단계다.
 
-주의: 시간당 요금은 프론트(src/lib/pricing.js)가 정본이다. 여기 값은
+주의: 시간당 요금은 프론트(newFront/src/lib/pricing.js)가 정본이다. 여기 값은
 그 표를 옮겨 적은 것이므로 요금을 바꿀 때 두 곳을 함께 고쳐야 한다.
 """
 
@@ -21,7 +21,7 @@ from services.change_request_service import DATE_CHANGE_MIN_DAYS, TIME_CHANGE_MI
 from services.refund_service import FULL_REFUND_DAYS
 
 
-# src/lib/pricing.js 의 HOURLY_RATE 와 같은 값이어야 한다.
+# newFront/src/lib/pricing.js 의 HOURLY_RATE 와 같은 값이어야 한다.
 HOURLY_RATE_JPY = {
     "일반차량": 8640,
     "사륜구동 차량": 13640,

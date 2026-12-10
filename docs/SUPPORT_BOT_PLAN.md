@@ -27,7 +27,7 @@ japko/Backend 는 `conversations`·`messages` 테이블을 쓰지 않는다(LINE
 
 | 주제 | 근거 |
 |---|---|
-| 시간당 요금 | `HOURLY_RATE_JPY` (src/lib/pricing.js 와 같은 값) |
+| 시간당 요금 | `HOURLY_RATE_JPY` (newFront/src/lib/pricing.js 와 같은 값) |
 | 예약금 | `BASE_DEPOSIT_KRW` / `LAST_MINUTE_DEPOSIT_KRW` 환경변수 |
 | 취소·환불 | `refund_service.FULL_REFUND_DAYS` |
 | 변경 기한 | `change_request_service` 의 날짜/시간 기준일 |
@@ -120,7 +120,7 @@ japko/Backend 에 어댑터가 필요하다(다음 단계).
 
 ## 7. 알아둘 것
 
-**요금표가 두 곳에 있다.** `src/lib/pricing.js`(정본)와
-`backend/services/support_bot_service.py`의 `HOURLY_RATE_JPY`가 같은 값을
+**요금표가 두 곳에 있다.** `newFront/src/lib/pricing.js`(정본)와
+`services/support_bot_service.py`의 `HOURLY_RATE_JPY`가 같은 값을
 들고 있다. 프론트와 백엔드가 나뉜 구조에서 불가피하지만, 요금을 바꿀 때
 두 곳을 함께 고쳐야 한다. 장기적으로는 DB 나 API 로 한 곳에서 내려주는 것이 낫다.

@@ -1,119 +1,79 @@
-# backend/ — 백엔드 작업 가이드
+# japko-api — 작업 가이드
 
-FastAPI 기반 백엔드. 카카오 인증, 예약 관리, 결제 API 제공.
+잽코 택시투어 API(FastAPI)와 서버 배포 구성. 웹은 별도 저장소 `JapkoKorea/newFront` 에 있다.
+전체 구조는 `docs/ARCHITECTURE.md`.
 
 ## 실행
 
 ```bash
-# 개발 (자동 리로드)
-uvicorn backend.main:app --reload --port 5000
-
-# 직접 실행 (port 5000)
-python backend/main.py
+uv sync
+uv run python main.py                         # port 5000, 자동 리로드
+uv run uvicorn main:app --reload --port 5000  # 같은 것
 ```
 
-## 앱 구조
+웹(localhost:3000)과 같이 띄워 시험한다. CORS 기본값이 `http://localhost:3000` 이다.
+
+## 구조
 
 ```
-backend/
-├── main.py          # 앱 팩토리: CORS, 라우터 등록, startup 이벤트
-├── routers/         # API 엔드포인트 (→ routers/CLAUDE.md 참조)
-│   ├── auth/
-│   │   ├── kakao.py     # 로그인 (인가 코드 -> 액세스 토큰 + 리프레시 쿠키)
-│   │   ├── session.py   # POST /api/auth/refresh, /api/auth/logout
-│   │   └── tokens.py    # 토큰 발급 + 쿠키 규칙 (양쪽이 공유)
-│   ├── reservations.py
-│   └── payments.py
-└── services/        # 비즈니스 로직 + DB 작업
-    ├── mysql_user_service.py
-    ├── auth_session_service.py   # 리프레시 토큰 저장소 (회전·재사용 감지)
-    ├── notification_service.py   # 예약 알림 메일 (SMTP)
-    └── mysql_reservation_service.py
+main.py              앱 생성, CORS, 라우터 등록, 시작할 때 테이블 생성(ensure_*_tables)
+routers/             HTTP 엔드포인트. 얇게 유지 (→ routers/CLAUDE.md)
+  auth/kakao.py        카카오 로그인 (인가 코드 → 액세스 토큰 + 리프레시 쿠키)
+  auth/session.py      POST /api/auth/refresh, /api/auth/logout
+  auth/tokens.py       토큰 발급과 쿠키 규칙
+  reservations.py      예약 생성·조회·취소·변경 요청
+  payments.py          계좌이체 안내·입금 신고, (비활성) 토스 카드 결제
+  reviews.py           후기
+  chat.py              상담 채팅 (폴링)
+  admin.py             운영자 API (users.role 로 판별)
+  courses.py, maps.py, seo.py
+services/            비즈니스 로직과 DB 작업 (PyMySQL)
+dependencies/auth.py JWT 검증, get_current_user, 운영자 판별
+scripts/             DB 백업·복구(서버용), 일회성 스크립트
+docs/                설계·기획·배포 문서
+docker-compose.yml   서버 배포 (Caddy + web + api + mysql)
 ```
 
 ## 코딩 규칙
 
-- **PEP 8** 스타일 준수
-- 모든 함수 시그니처에 **타입 힌트** 필수
-- 요청/응답 데이터는 **Pydantic 모델** 정의
-- 라우터는 얇게 — 비즈니스 로직은 `services/`에 위임
-- I/O 작업 (DB, HTTP)은 **`async/await`** 사용
+- PEP 8, 모든 함수 시그니처에 타입 힌트
+- 요청/응답은 Pydantic 모델로 정의
+- 라우터는 얇게, 로직은 `services/`
+- 환경변수는 `python-dotenv` 로 읽는다. 키·비밀값 하드코딩 금지
+- 모든 라우트는 `/api` 접두어
 
-## main.py 핵심 사항
+## 금지
 
-- CORS: `CORS_ALLOW_ORIGINS` 로 제한. 전체 허용(`*`) 금지
-- 쿠키 인증이 있으므로 `allow_credentials=True` 유지 필수
-- startup 이벤트에서 DB 테이블 자동 생성 (`ensure_*_tables()`)
-- 라우터 prefix는 각 라우터 파일에서 정의
+- `.env` 커밋
+- 프로덕션 CORS 전체 허용(`*`). 쿠키 인증이라 `allow_credentials=True` 는 유지
+- JWT secret, 사용자 토큰을 로그에 남기기
 
-## 환경변수 (`.env.local`)
+## 웹 저장소와 함께 고쳐야 하는 것
 
-```
-KAKAO_CLIENT_ID=...
-KAKAO_CLIENT_SECRET=...
-KAKAO_REDIRECT_URI=http://localhost:3000/login
-JWT_SECRET_KEY=
-ACCESS_TOKEN_MINUTES=30
-REFRESH_TOKEN_DAYS=30
-REFRESH_COOKIE_DOMAIN=      # 운영만: .japkokorea.com...
-MYSQL_HOST=...
-MYSQL_USER=...
-MYSQL_PASSWORD=...
-MYSQL_DB=...
-```
+API 가 웹(newFront)의 값을 옮겨 적은 곳이 있다. 한쪽만 바꾸면 화면과 서버가 어긋난다.
 
-python-dotenv로 로드. 절대 하드코딩 금지.
-
-## services/ 패턴
-
-```python
-# mysql_reservation_service.py 예시 패턴
-import mysql.connector
-from dotenv import load_dotenv
-import os
-
-load_dotenv()
-
-def get_connection():
-    return mysql.connector.connect(
-        host=os.getenv("MYSQL_HOST"),
-        user=os.getenv("MYSQL_USER"),
-        ...
-    )
-
-def ensure_reservation_tables():
-    # CREATE TABLE IF NOT EXISTS ...
-
-async def create_reservation(data: ReservationCreate) -> dict:
-    # INSERT 로직
-```
-
-## 의존성 관리
-
-`pyproject.toml` + `uv` 사용:
-```bash
-uv add <package>      # 패키지 추가
-uv sync               # 의존성 동기화
-```
+| 무엇 | 웹(newFront) | API(이 저장소) |
+|---|---|---|
+| 시간당 요금 | `src/lib/pricing.js` (정본) | `services/support_bot_service.py` 의 `HOURLY_RATE_JPY` |
+| 예약금 | `src/lib/pricing.js` | `.env` 의 `BASE_DEPOSIT_KRW`, `LAST_MINUTE_DEPOSIT_KRW` |
+| 변경·환불 규정 | `src/products/common.js` 의 `POLICIES` | `services/change_request_service.py`, `services/refund_service.py` |
+| 예약 상태 표시 | `src/lib/reservationStatus.js` | `services/reservation_admin_service.py` |
+| 상품 정의 | `src/products/` | 서버는 slug 만 저장 (`services/product_catalog.py`) |
+| API 응답 모양 | `src/lib/api.js` 등 호출부 | `routers/` |
 
 ## 알림 (notification_service.py)
 
-예약 흐름의 네 지점에서 메일이 나간다.
-
 | 시점 | 받는 사람 |
-|------|-----------|
+|---|---|
 | 예약 접수 | 운영자 + 고객 |
 | 확정 / 반려 / 취소 / 완료 | 고객 |
 | 고객 취소 요청 | 운영자 |
 | 결제 확인 요청 | 운영자 |
 
-두 가지를 반드시 지킬 것.
+- 알림 실패가 본 작업을 막으면 안 된다. 전송 예외는 삼키고 로그만 남긴다
+- `BackgroundTasks` 로 응답 뒤에 보낸다. SMTP 는 블로킹이다
+- `SMTP_*` 가 없으면 조용히 건너뛴다. 카카오 이메일 동의를 안 한 고객은 주소가 없어 고객 알림만 빠진다
 
-- **알림 실패가 본 작업을 막으면 안 된다.** 모든 전송은 예외를 삼키고 로그만
-  남긴다. 메일 서버가 죽었다고 고객 예약이 실패하면 훨씬 나쁘다.
-- **`BackgroundTasks` 로 응답 뒤에 보낸다.** SMTP 는 블로킹이라 응답 안에서
-  보내면 예약 화면이 같이 느려진다.
+## 커밋
 
-`SMTP_*` 가 없으면 조용히 건너뛴다(`is_configured()`). 고객 주소는
-`users.email` 이고, 카카오 이메일 동의를 안 한 사용자는 값이 없다 — 그 경우
-고객 알림만 빠지고 운영자 알림은 그대로 나간다.
+`<type>: <설명>` — `feat` `fix` `refactor` `docs` `style` `test`

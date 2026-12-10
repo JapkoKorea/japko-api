@@ -7,7 +7,7 @@
 
 ## 1. 현재 상태
 
-- **`src/components/ChatSupport.jsx`**: 하드코딩 봇 응답만 있는 **목업**. 백엔드 없음, 실시간 아님.
+- **`newFront/src/components/ChatSupport.jsx`**: 하드코딩 봇 응답만 있는 **목업**. 백엔드 없음, 실시간 아님.
 - **이 저장소 백엔드**: 메시징/상담 API 없음 (payments / reservations / auth 뿐).
 - **이미 있는 자산**:
   - 카카오 OAuth 로그인 (웹 + 모바일, JWT) — 유저 식별 가능.

@@ -3,6 +3,9 @@
 #   [브라우저] --443--> [caddy] --> web:3000  (Next.js)
 #                              \--> api:8000  (FastAPI) --> mysql:3306
 #
+# 저장소가 둘이다: 이 저장소(japko-api)에 API 와 배포 구성이, JapkoKorea/newFront 에
+# 웹이 있다. 서버에서는 두 저장소를 같은 폴더 아래 나란히 클론한다(docs/DEPLOY.md 3장).
+#
 # 사용법:
 #   cp .env.example .env      # 값 채우기 (WEB_DOMAIN, API_DOMAIN, MYSQL_* 포함)
 #   docker compose up -d --build
@@ -36,7 +39,9 @@ services:
 
   web:
     build:
-      context: .
+      # 웹은 별도 저장소(JapkoKorea/newFront)다. 서버에서 이 저장소 옆에 클론해 둔다.
+      # 경로가 다르면 .env 의 WEB_REPO_DIR 로 바꾼다.
+      context: ${WEB_REPO_DIR:-../newFront}
       dockerfile: Dockerfile
       args:
         # NEXT_PUBLIC_* 는 빌드 시점에 번들에 박히므로 build-arg 로 넘긴다.
@@ -62,7 +67,7 @@ services:
 
   api:
     build:
-      context: ./backend
+      context: .
       dockerfile: Dockerfile
     image: japko-taxi-api:latest
     container_name: japko-taxi-api

@@ -1,7 +1,7 @@
 # 예약 변경 기획
 
 예약된 투어의 날짜·시간을 고객이 바꾸고 싶을 때의 흐름을 정의한다.
-상품 이용 규칙(`src/products/common.js`의 `POLICIES`)을 기준으로 설계했다.
+상품 이용 규칙(`newFront/src/products/common.js`의 `POLICIES`)을 기준으로 설계했다.
 
 ---
 

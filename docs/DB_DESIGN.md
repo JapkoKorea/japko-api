@@ -2,7 +2,7 @@
 
 기존 스키마를 **확장**한다(재설계 아님). 현 컨벤션 유지: PK는 CHAR(36) UUID 또는 BIGINT AUTO_INCREMENT,
 시간은 DATETIME(6), 엔진 InnoDB, charset utf8mb4, FK는 `fk_*`, 인덱스는 `idx_*`/`uq_*`.
-환경변수: `MYSQL_HOST/USER/PASSWORD/DATABASE/PORT` (`backend/services/mysql_user_service.py`).
+환경변수: `MYSQL_HOST/USER/PASSWORD/DATABASE/PORT` (`services/mysql_user_service.py`).
 
 기존 테이블(유지): `users`, `auth_identities`, `reservations`, `reservation_payments`.
 신규/변경은 아래에 표시. 분석 친화를 위해 **TEXT 덩어리(desired_course)를 정규화**하는 게 핵심.
@@ -12,7 +12,7 @@
 ## 0. 중요 — 이 DB는 LINE/카카오 챗 백엔드와 공유된다
 
 라이브 확인(2026-06-19): MySQL `japko_local`(127.0.0.1:3306)에 두 백엔드가 **같은 DB를 공유**한다.
-- `japan-taxi-tour/backend/` (이 프로젝트, 웹·모바일용)
+- `JapkoKorea/japko-api` (이 저장소, 웹·모바일이 쓰는 API)
 - `japko/Backend/` (형제 디렉토리) — **LINE / 카카오 챗봇 기반 예약**. `routers/line.py`(webhook + LINE 발신), `routers/kakao_chat.py`, `services/chat_reservation_service.py`(LLM 챗 예약). Kafka·DynamoDB도 사용.
 
 현재 라이브 테이블은 4개뿐: `users`(3행), `auth_identities`(3행), `reservations`(7행), `reservation_payments`(1행).
@@ -55,7 +55,7 @@ reservations 1---0..1 reviews
 현재 코스는 Flutter `tour_course.dart`의 `tourCourses`와 웹 데이터에 하드코딩. 이를 DB로 이관해
 홈 커머스 피드/상세/추천/집계의 단일 소스로 삼는다. 코스 `id`는 슬러그(딥링크 `/tours/:id`와 일치).
 
-**시드 출처(확정):** 웹 `src/data/tourCourses.js`가 단일 소스(superset, 코스 10개 + 메타데이터).
+**시드 출처(확정):** 웹 `newFront/src/data/tourCourses.js`가 단일 소스(superset, 코스 10개 + 메타데이터).
 Flutter `tour_course.dart`는 그 부분집합(6개)이라 폐기하고 API/DB를 읽도록 변경.
 - `courses`/`course_seasons`/`course_spots` ← 웹 `tourCourses` (단, `id='custom'`은 "직접 만들기" 진입의 placeholder이므로 코스 row로 넣지 않음).
 - `spots` ← 웹 `spotGuideData`(체류시간/시즌/포토포인트/인근) + 좌표는 Flutter 카탈로그(`tour_detail_page.dart`의 `_knownLocations`, `booking_shell_page.dart`의 `_locationCatalog`)에서 병합. `stayMinutes` 등은 `spots`에 컬럼 추가 또는 별도 `spot_guide` 보관.
@@ -196,11 +196,11 @@ ALTER TABLE reservations ADD KEY idx_res_product (product_slug, status);
 ```
 - `desired_course` TEXT는 **표시용 스냅샷**으로 유지(주문 시점 경로 보존). 분석은 아래 정규화 테이블 사용.
 - `course_id` NULL + `is_custom=1` = 직접 만든 경로.
-- `product_slug`는 **어느 상품에서 시작한 예약인지**. 상품 정의는 프론트(`src/products`)에
+- `product_slug`는 **어느 상품에서 시작한 예약인지**. 상품 정의는 프론트(`newFront/src/products`)에
   있고 DB는 slug만 들고 있으므로 외래키를 걸지 않는다. 후기가 이 값으로 상품에 붙기
   때문에 코스를 안 고른 예약에도 채워야 한다. 웹은 예약 생성 시 함께 보내고,
-  앱·챗 예약은 서버가 시즌/코스로 되짚는다(`backend/services/product_catalog.py`).
-  과거 예약은 `backend/scripts/backfill_reservation_product.py`로 채웠다.
+  앱·챗 예약은 서버가 시즌/코스로 되짚는다(`services/product_catalog.py`).
+  과거 예약은 `scripts/backfill_reservation_product.py`로 채웠다.
 
 ### 4.2 reservation_route_points (정규화된 경로 — 분석용)
 `desired_course` TEXT를 대체하는 구조화 경로. service_type 무관(투어=출발+경유+도착, 송영=출발+도착).
@@ -306,7 +306,7 @@ CREATE TABLE IF NOT EXISTS reservation_quotes (
 예약도 같은 상품을 이용한 후기이므로 상품 페이지 한자리에 모여야 한다. `course_id`는
 상품 안에서 코스별로 좁혀 볼 때 쓰는 부가 정보라 직접 만들기 예약에서는 NULL 이다.
 
-실제 구현된 스키마는 `backend/services/review_service.py`의 `ensure_review_tables()`가
+실제 구현된 스키마는 `services/review_service.py`의 `ensure_review_tables()`가
 정본이다. 아래는 설계 시점 스케치이며 다음이 다르다: 본문 컬럼은 `content`가 아니라
 `body`, 여기에 `source`(own|naver), `product_slug`, `tags`, `author_display`,
 `external_id`, `external_url`, `hidden_reason`이 더해졌고 사진은 `review_photos`에 있다.
@@ -426,7 +426,7 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 
 ## 10. 열린 질문
 
-1. (해결) 코스 시드 = 웹 `src/data/tourCourses.js`(superset). Flutter는 부분집합이라 폐기→API. 좌표만 Flutter 카탈로그 병합. 2장 참고.
+1. (해결) 코스 시드 = 웹 `newFront/src/data/tourCourses.js`(superset). Flutter는 부분집합이라 폐기→API. 좌표만 Flutter 카탈로그 병합. 2장 참고.
 2. 후기 사진 업로드 저장소: 로컬 디스크 / S3 호환 / 외부 CDN 중?
 3. (해결) 기사 계정 없음 — 지금은 customer + admin(david)만. `users.role` customer/admin. 기사는 추후.
 4. 다국어(name_ja/name_en) 실제로 쓸지(일본 현지/영문 응대), 아니면 한국어만?
