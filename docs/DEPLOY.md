@@ -122,12 +122,11 @@ api.japkokorea.com    A   <서버 IP>   프록시: DNS only (회색 구름)
 
 저장소가 둘이다. 같은 폴더 아래 나란히 클론한다. compose 는 `japko-api` 에 있고,
 웹 이미지는 옆의 `newFront` 에서 빌드한다(`WEB_REPO_DIR`, 기본값 `../newFront`).
-`japko-api` 는 비공개 저장소라 서버에 읽기 전용 Deploy key 를 등록해 클론한다.
 
 ```bash
 cd ~
 git clone https://github.com/JapkoKorea/newFront.git
-git clone git@github.com:JapkoKorea/japko-api.git
+git clone https://github.com/JapkoKorea/japko-api.git
 cd japko-api
 cp .env.example .env      # 값 채우기 (아래)
 docker compose up -d --build

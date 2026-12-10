@@ -29,7 +29,7 @@ flowchart LR
 | 저장소 | 내용 | 공개 |
 |---|---|---|
 | `JapkoKorea/newFront` | 웹(Next.js), Flutter 앱(`mobile/`, 보류) | 공개 |
-| `JapkoKorea/japko-api` | API(FastAPI), 서버 배포 구성, DB 백업 | 비공개 |
+| `JapkoKorea/japko-api` | API(FastAPI), 서버 배포 구성, DB 백업 | 공개 |
 | `JapkoKorea/Backend` | 카카오·LINE 상담 백엔드 | 공개 |
 | `JapkoKorea/Frontend` | 2025 구버전 웹. newFront 로 대체됨 | 비공개 |
 
