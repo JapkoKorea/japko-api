@@ -1,13 +1,17 @@
 # 잽코 택시투어 전체 배포 구성 (서버 1대).
 #
-#   [브라우저] --443--> [caddy] --> web:3000  (Next.js)
-#                              \--> api:8000  (FastAPI) --> mysql:3306
+#   web:3000      (Next.js)
+#   api:8000      (FastAPI) --> mysql:3306
+#   chat-worker   (상담 봇 응답) --^
+#
+# web 과 api 는 서버 안(127.0.0.1)에만 연다. 바깥에서 HTTPS 로 받는 앞단(TLS)은
+# 아직 정하지 않았다(docs/DEPLOY.md 2.3).
 #
 # 저장소가 둘이다: 이 저장소(japko-api)에 API 와 배포 구성이, JapkoKorea/newFront 에
 # 웹이 있다. 서버에서는 두 저장소를 같은 폴더 아래 나란히 클론한다(docs/DEPLOY.md 3장).
 #
 # 사용법:
-#   cp .env.example .env      # 값 채우기 (WEB_DOMAIN, API_DOMAIN, MYSQL_* 포함)
+#   cp .env.example .env      # 값 채우기 (MYSQL_* 포함)
 #   docker compose up -d --build
 #   docker compose logs -f
 #
@@ -19,24 +23,6 @@
 # 기본값인 UTC 로 두면 당일/전일 판정과 기록 시각이 9시간 어긋난다.
 
 services:
-  caddy:
-    image: caddy:2-alpine
-    container_name: japko-caddy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      WEB_DOMAIN: ${WEB_DOMAIN:-localhost}
-      API_DOMAIN: ${API_DOMAIN:-localhost:8443}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data      # 발급받은 인증서. 지우면 재발급되므로 유지할 것
-      - caddy_config:/config
-    depends_on:
-      - web
-      - api
-
   web:
     build:
       # 웹은 별도 저장소(JapkoKorea/newFront)다. 서버에서 이 저장소 옆에 클론해 둔다.
@@ -62,8 +48,9 @@ services:
     restart: unless-stopped
     environment:
       TZ: Asia/Seoul
-    expose:
-      - "3000"
+    # 서버 안에서만 연다. 바깥 앞단을 정하면 그쪽에서 여기로 넘긴다.
+    ports:
+      - "127.0.0.1:3000:3000"
 
   api:
     build:
@@ -80,8 +67,10 @@ services:
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       TZ: Asia/Seoul
-    expose:
-      - "8000"
+      # 봇 응답은 chat-worker 가 만든다. API 요청은 메시지 저장만 하고 바로 끝난다.
+      CHAT_REPLY_MODE: worker
+    ports:
+      - "127.0.0.1:8000:8000"
     depends_on:
       mysql:
         condition: service_healthy
@@ -91,6 +80,26 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  chat-worker:
+    # 상담 봇 응답 워커. API 와 같은 이미지에서 명령만 바꿔 돈다(chat/worker.py).
+    # 테이블은 API 가 시작할 때 만들므로 API 가 healthy 가 된 뒤에 뜬다.
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: japko-taxi-api:latest
+    container_name: japko-chat-worker
+    restart: unless-stopped
+    command: ["python", "-m", "chat.worker"]
+    env_file:
+      - .env
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      TZ: Asia/Seoul
+    depends_on:
+      api:
+        condition: service_healthy
 
   mysql:
     # 운영은 LTS 계열을 쓴다. 로컬 개발 DB(9.x)에서 뜬 덤프도 그대로 들어간다.
@@ -117,6 +126,4 @@ services:
       start_period: 30s
 
 volumes:
-  caddy_data:
-  caddy_config:
   mysql_data:

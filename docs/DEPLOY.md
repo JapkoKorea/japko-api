@@ -1,18 +1,20 @@
 # 배포 가이드
 
-웹, API, DB 를 **Oracle Cloud 무료 서버 한 대**에 Docker 로 올린다. Caddy 가
-앞단에서 TLS 를 처리한다. 서버 비용은 0원이고, 드는 돈은 도메인뿐이다.
+웹, API, DB 를 **Oracle Cloud 무료 서버 한 대**에 Docker 로 올린다.
+서버 비용은 0원이고, 드는 돈은 도메인뿐이다.
+
+**바깥에서 HTTPS 로 받는 앞단(TLS)은 아직 정하지 않았다.** compose 는 web(3000)과
+api(8000)를 서버 안(127.0.0.1)에만 연다. 앞단을 정하면 그쪽에서 이 두 포트로 넘긴다.
 
 ```
-                         :443
-[브라우저] --> [Cloudflare DNS] --> [Caddy] --+--> [web:3000  Next.js]
-                                              |
-                                              +--> [api:8000  FastAPI] --> [mysql:3306]
-                                                                               ^
-                                                         (나중에) 챗 백엔드 ----+
+[브라우저] --> [Cloudflare DNS] --> [앞단 TLS: 미정] --+--> [web:3000  Next.js]
+                                                      |
+                                                      +--> [api:8000  FastAPI] --> [mysql:3306]
+                                                                                       ^
+                                              chat-worker(상담 봇 응답) ---------------+
+                                              (나중에) 챗 백엔드 ----------------------+
 ```
 
-- Caddy 는 Let's Encrypt 인증서를 자동 발급·갱신한다. certbot 이 필요 없다.
 - MySQL 도 compose 안에서 돈다. 데이터는 `mysql_data` 볼륨에 남는다.
 - LINE/카카오 챗 백엔드(japko/Backend)는 아직 로컬 전용이다. 나중에 같은
   서버에 올려 같은 DB 를 쓰게 한다(8장).
@@ -76,6 +78,10 @@ Networking 에서 Reserved Public IP 로 바꾼다.
 
 ### 2.3 방화벽 — 두 군데를 열어야 한다
 
+어느 포트를 열지는 앞단을 어떻게 두느냐에 따라 다르다(아직 미정). 서버가 80/443 을
+직접 받는 방식이면 아래처럼 연다. 바깥으로 나가는 연결만 쓰는 방식(터널 등)이면
+열 필요가 없다.
+
 **(1) Oracle 쪽 (VCN Security List)**: Networking > Virtual cloud networks >
 해당 VCN > Security Lists > Default > Add Ingress Rules
 
@@ -85,8 +91,8 @@ Source CIDR 0.0.0.0/0   TCP   Destination port 443
 ```
 
 **(2) 서버 안 (iptables)**: Oracle 의 Ubuntu 이미지는 SSH(22) 외 모든 포트를
-iptables 로 막아 둔다. Security List 만 열고 여기를 빼먹으면 인증서 발급이
-계속 실패한다.
+iptables 로 막아 둔다. Security List 만 열고 여기를 빼먹으면 바깥에서 계속
+접속이 안 된다.
 
 ```bash
 sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
@@ -94,7 +100,7 @@ sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
 sudo netfilter-persistent save
 ```
 
-3306(MySQL), 3000, 8000 은 **열지 않는다.** Caddy 만 외부에 노출된다.
+3306(MySQL), 3000, 8000 은 **열지 않는다.** compose 도 이 셋을 127.0.0.1 에만 묶어 둔다.
 
 ### 2.4 Docker 설치
 
@@ -112,9 +118,8 @@ japkokorea.com        A   <서버 IP>   프록시: DNS only (회색 구름)
 api.japkokorea.com    A   <서버 IP>   프록시: DNS only (회색 구름)
 ```
 
-처음에는 **DNS only** 로 둔다. Caddy 가 직접 인증서를 받아야 하기 때문이다.
-나중에 Cloudflare 프록시(주황 구름)를 켜려면 SSL/TLS 모드를 **Full (strict)** 로
-맞춘다. Flexible 로 두면 무한 리다이렉트가 난다.
+프록시(주황 구름)를 켤지, SSL/TLS 모드를 무엇으로 둘지는 앞단을 정할 때 같이 정한다.
+프록시를 켜고 Flexible 로 두면 서버 쪽에서 HTTPS 로 돌려보낼 때 무한 리다이렉트가 날 수 있다.
 
 ---
 
@@ -138,9 +143,6 @@ docker compose logs -f
 `.env` 에서 반드시 채울 값:
 
 ```
-WEB_DOMAIN=japkokorea.com                    # Caddy 가 이 도메인으로 인증서 발급
-API_DOMAIN=api.japkokorea.com
-
 NEXT_PUBLIC_API_BASE_URL=https://api.japkokorea.com
 NEXT_PUBLIC_SITE_URL=https://japkokorea.com
 NEXT_PUBLIC_GOOGLE_MAPS_KEY=브라우저용_키
@@ -180,14 +182,9 @@ docker compose up -d --build web
 로컬 MySQL)이 한국 시간이라, compose 는 모든 컨테이너를 `TZ=Asia/Seoul` 로
 맞춰 둔다. 이 값을 지우면 당일/전일 판정과 기록 시각이 9시간 어긋난다.
 
-### 인증서
-
-Caddy 가 발급한 인증서는 `caddy_data` 볼륨에 저장된다. **이 볼륨을 지우면
-재발급이 일어나 Let's Encrypt 발급 한도에 걸릴 수 있다.**
-
 ### 볼륨을 지우지 말 것
 
-`docker compose down` 은 괜찮다. **`docker compose down -v` 는 DB 와 인증서를
+`docker compose down` 은 괜찮다. **`docker compose down -v` 는 DB 를
 통째로 지운다.** 절대 `-v` 를 붙이지 않는다.
 
 ---
@@ -225,7 +222,7 @@ docker compose restart api
 curl https://api.japkokorea.com/api/courses        # 200 + 코스 목록
 curl https://japkokorea.com/sitemap.xml            # 웹 도메인 기준 URL 이 나오는지
 curl -I https://japkokorea.com/terms               # 200, 인증서 유효
-docker compose ps                                  # 네 컨테이너 모두 running / healthy
+docker compose ps                                  # 네 컨테이너 모두 running (api 는 healthy)
 ```
 
 - 브라우저에서 홈 > 상품 > 예약 진입, 지도와 경로선이 뜨는지 확인

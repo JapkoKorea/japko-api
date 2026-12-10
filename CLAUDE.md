@@ -24,21 +24,24 @@ routers/             HTTP 엔드포인트. 얇게 유지 (→ routers/CLAUDE.md)
   reservations.py      예약 생성·조회·취소·변경 요청
   payments.py          계좌이체 안내·입금 신고, (비활성) 토스 카드 결제
   reviews.py           후기
-  chat.py              상담 채팅 (폴링)
+  chat.py              상담 채팅 (고객, 폴링)
   admin.py             운영자 API (users.role 로 판별)
+  admin_chat.py        운영자 상담 인박스
   courses.py, maps.py, seo.py
 services/            비즈니스 로직과 DB 작업 (PyMySQL)
+chat/                상담 채팅. service(유스케이스) → repository(SQL) / responder(봇)
+  worker.py            봇 응답 워커 (python -m chat.worker, compose 의 chat-worker)
 dependencies/auth.py JWT 검증, get_current_user, 운영자 판별
 scripts/             DB 백업·복구(서버용), 일회성 스크립트
 docs/                설계·기획·배포 문서
-docker-compose.yml   서버 배포 (Caddy + web + api + mysql)
+docker-compose.yml   서버 배포 (web + api + chat-worker + mysql)
 ```
 
 ## 코딩 규칙
 
 - PEP 8, 모든 함수 시그니처에 타입 힌트
 - 요청/응답은 Pydantic 모델로 정의
-- 라우터는 얇게, 로직은 `services/`
+- 라우터는 얇게, 로직은 `services/`(상담 채팅은 `chat/service.py`)
 - 환경변수는 `python-dotenv` 로 읽는다. 키·비밀값 하드코딩 금지
 - 모든 라우트는 `/api` 접두어
 
@@ -54,7 +57,7 @@ API 가 웹(newFront)의 값을 옮겨 적은 곳이 있다. 한쪽만 바꾸면
 
 | 무엇 | 웹(newFront) | API(이 저장소) |
 |---|---|---|
-| 시간당 요금 | `src/lib/pricing.js` (정본) | `services/support_bot_service.py` 의 `HOURLY_RATE_JPY` |
+| 시간당 요금 | `src/lib/pricing.js` (정본) | `chat/rule_bot.py` 의 `HOURLY_RATE_JPY` |
 | 예약금 | `src/lib/pricing.js` | `.env` 의 `BASE_DEPOSIT_KRW`, `LAST_MINUTE_DEPOSIT_KRW` |
 | 변경·환불 규정 | `src/products/common.js` 의 `POLICIES` | `services/change_request_service.py`, `services/refund_service.py` |
 | 예약 상태 표시 | `src/lib/reservationStatus.js` | `services/reservation_admin_service.py` |

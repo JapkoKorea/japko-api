@@ -7,19 +7,21 @@
 
 ```mermaid
 flowchart LR
-    U[브라우저] -->|443| C[Caddy<br/>TLS]
-    C -->|japkokorea.com| W[web<br/>Next.js 15]
-    C -->|api.japkokorea.com| A[api<br/>FastAPI]
+    U[브라우저] -->|japkokorea.com| W[web<br/>Next.js 15]
+    U -->|api.japkokorea.com| A[api<br/>FastAPI]
     U -.->|지도 표시, 장소 검색, 경로| G[Google Maps JS<br/>Places, Routes]
     U -.->|로그인 동의 화면| K[카카오 OAuth]
     A --> M[(MySQL 8<br/>japko_local)]
+    CW[chat-worker<br/>상담 봇 응답] --> M
     A -->|토큰 교환, 사용자 정보| K
     A -->|주문 대조| N[네이버 커머스 API]
     A -->|알림 메일| S[SMTP]
     B[상담 백엔드<br/>JapkoKorea/Backend] --> M
 ```
 
-- 서버는 한 대다. Caddy, web, api, mysql 네 컨테이너가 `docker compose` 로 함께 뜬다
+- **아직 운영 서버는 없다.** 위 그림은 배포 목표 구성이다. 바깥에서 HTTPS 를 받는 앞단(TLS)도 아직 정하지 않았다(6장)
+- 지금 로컬 개발은 브라우저가 `localhost:3000`(웹)과 `localhost:5000`(API)에 직접 붙는다
+- 서버는 한 대다. web, api, chat-worker, mysql 네 컨테이너가 `docker compose` 로 함께 뜬다
 - 웹과 API 는 도메인이 다르지만 같은 등록 도메인(`japkokorea.com`) 아래 있다. 그래서 리프레시 쿠키가 same-site 로 동작한다
 - 브라우저는 지도와 경로를 Google 에 직접 요청한다. API 를 거치는 Google 호출은 모바일 앱용 장소 검색(`/api/maps`)뿐이다
 - 상담 백엔드(카카오·LINE 채팅)는 별도 서비스다. 같은 DB 를 쓰고, 아직 로컬에서만 돈다
@@ -95,8 +97,10 @@ sequenceDiagram
 ### 상담
 
 - 웹의 채팅 창이 4초마다 `GET /api/chat/messages` 로 새 메시지를 가져온다(폴링)
-- 상담 봇(`services/support_bot_service.py`)이 요금·예약금·기한 같은 질문에 바로 답한다. LLM 을 쓰지 않고 정책 상수로 문장을 만든다
-- 봇이 못 답하는 문의는 운영자 인박스(`/api/admin/conversations`)로 넘어간다
+- 코드는 `chat/` 패키지에 모여 있다. 라우터(`routers/chat.py`, `routers/admin_chat.py`)와 워커는 `chat/service.py` 만 부른다
+- 상담 봇(`chat/rule_bot.py`)이 요금·예약금·기한 같은 질문에 바로 답한다. LLM 을 쓰지 않고 정책 상수로 문장을 만든다. 응답기는 `chat/responder.py` 인터페이스 뒤에 있어서 나중에 에이전트로 바꿔 끼울 수 있다
+- 고객 메시지는 `reply_state='pending'` 으로 저장되고, 봇 응답은 한 함수(`process_reply`)가 만든다. 서버에서는 `chat-worker` 가 대기 메시지를 집어 처리하고(`CHAT_REPLY_MODE=worker`), 로컬에서는 API 가 요청 안에서 바로 처리한다(`inline`)
+- 봇이 못 답했거나 응답에 실패한 대화는 `conversations.needs_admin` 이 켜져 운영자 인박스(`/api/admin/conversations`) 맨 위로 간다. 운영자가 답하면 꺼진다
 
 ### 후기
 
@@ -126,15 +130,17 @@ MySQL 한 개(`japko_local`)를 API 와 상담 백엔드가 같이 쓴다. 테�
 ```
 서버(Oracle Cloud 오사카, ARM 2 OCPU / 12GB)
 ~/newFront     웹 저장소. compose 가 여기서 웹 이미지를 빌드한다
-~/japko-api    이 저장소. docker-compose.yml, Caddyfile, .env, backups/
+~/japko-api    이 저장소. docker-compose.yml, .env, backups/
 ```
 
 | 컨테이너 | 포트 | 메모 |
 |---|---|---|
-| caddy | 80, 443 | 인증서 자동 발급. 도메인별로 web/api 로 넘김 |
-| web | 3000 (내부) | `NEXT_PUBLIC_*` 는 빌드할 때 들어간다. 값을 바꾸면 `--build` 로 다시 빌드 |
-| api | 8000 (내부) | `.env` 를 읽는다 |
+| web | 127.0.0.1:3000 | `NEXT_PUBLIC_*` 는 빌드할 때 들어간다. 값을 바꾸면 `--build` 로 다시 빌드 |
+| api | 127.0.0.1:8000 | `.env` 를 읽는다 |
+| chat-worker | 없음 | api 와 같은 이미지. `python -m chat.worker` 로 상담 봇 응답을 만든다 |
 | mysql | 127.0.0.1:3306 | 외부에 열지 않는다. 들여다볼 때는 SSH 터널 |
+
+web 과 api 는 서버 안에만 열려 있다. 바깥에서 HTTPS 로 받아 둘로 넘기는 앞단은 아직 정하지 않았다.
 
 배포, 백업, 업데이트 절차는 `DEPLOY.md`.
 

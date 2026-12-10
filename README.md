@@ -14,7 +14,7 @@
 - 후기, 상담 채팅과 상담 봇
 - 운영자 API(예약 확정·반려, 결제 확인, 상담 인박스, 후기 관리)
 - 예약 알림 메일
-- 서버 한 대 배포: `docker-compose.yml`(Caddy + 웹 + API + MySQL), DB 백업·복구
+- 서버 한 대 배포: `docker-compose.yml`(웹 + API + 상담 봇 워커 + MySQL), DB 백업·복구. 아직 운영 서버는 없고, 바깥에서 HTTPS 를 받는 앞단도 정하지 않았다(`docs/DEPLOY.md`)
 
 ## 처음 실행하기
 
@@ -29,6 +29,7 @@ uv run python main.py   # http://localhost:5000
 - `.env` 의 `MYSQL_DATABASE`(기본 `japko_local`)로 빈 DB 를 만들어 두면 처음 뜰 때 테이블과 코스 시드가 들어간다
 - 운영 데이터가 필요하면 덤프를 받아 넣는다: `gunzip -c 덤프.sql.gz | mysql -u root -p japko_local`
 - CORS 는 기본으로 `http://localhost:3000` 만 허용한다. 웹은 newFront 를 3000 으로 띄운다
+- 상담 봇은 로컬에서 워커 없이 API 요청 안에서 바로 답한다(`CHAT_REPLY_MODE=inline`, 기본값). 서버에서는 `chat-worker` 가 답한다
 - 카카오 로그인을 시험하려면 `KAKAO_*` 값과, 카카오 개발자 콘솔의 Redirect URI `http://localhost:3000/login` 이 필요하다
 
 API 문서는 서버를 띄운 뒤 http://localhost:5000/docs 에서 본다.
@@ -37,7 +38,7 @@ API 문서는 서버를 띄운 뒤 http://localhost:5000/docs 에서 본다.
 
 - `main` 은 보호된다. 브랜치(`feat/…`, `fix/…`)에서 작업한다
 - 커밋 메시지: `<type>: <설명>` — `feat` `fix` `refactor` `docs` `style` `test`
-- 라우터는 얇게, 로직은 `services/`. 요청·응답은 Pydantic 모델
+- 라우터는 얇게, 로직은 `services/`(상담 채팅은 `chat/service.py`). 요청·응답은 Pydantic 모델
 - 응답 모양을 바꾸면 웹(newFront)의 호출부도 같이 고친다. 함께 고칠 곳 목록은 `CLAUDE.md`
 - DB 는 상담 백엔드(JapkoKorea/Backend)와 같이 쓴다. 컬럼을 지우거나 이름을 바꾸지 말고, 추가할 때는 NULL 또는 DEFAULT 를 둔다
 
@@ -45,13 +46,13 @@ API 문서는 서버를 띄운 뒤 http://localhost:5000/docs 에서 본다.
 
 ```
 main.py              앱 생성, CORS, 라우터 등록, 시작할 때 테이블 생성
-routers/             엔드포인트 (auth, reservations, payments, reviews, chat, admin, courses, maps, seo)
+routers/             엔드포인트 (auth, reservations, payments, reviews, chat, admin, admin_chat, courses, maps, seo)
 services/            비즈니스 로직과 DB 작업
+chat/                상담 채팅과 상담 봇, 봇 응답 워커
 dependencies/        인증(JWT 검증, 운영자 판별)
 scripts/             DB 백업·복구(서버용), 일회성 스크립트
 docs/                설계·기획·배포 문서
 docker-compose.yml   서버 배포 구성
-Caddyfile            TLS 와 도메인별 라우팅
 ```
 
 ## 문서

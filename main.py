@@ -14,7 +14,7 @@ from routers import maps
 from routers import courses
 from services.mysql_reservation_service import ensure_reservation_tables
 from services.mysql_catalog_service import ensure_catalog_tables, seed_catalog
-from services.mysql_chat_service import ensure_chat_tables
+from chat.schema import ensure_chat_tables
 from services.review_service import ensure_review_tables
 
 
@@ -134,6 +134,14 @@ chat_router = _load_optional_router(
 )
 if chat_router is not None:
     app.include_router(chat_router)
+
+admin_chat_router = _load_optional_router(
+    "routers.admin_chat",
+    route_name="admin_chat",
+    optional_missing={"jose", "jwt"},
+)
+if admin_chat_router is not None:
+    app.include_router(admin_chat_router)
 
 app.include_router(seo.router)
 app.include_router(maps.router)

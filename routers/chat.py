@@ -1,7 +1,8 @@
-"""상담 채팅 API (로그인 필요).
+"""상담 채팅 API (고객용, 로그인 필요).
 
-폴링 방식: 프론트가 GET /api/chat/messages?conversation_id=&after=<last_id> 를 주기 호출.
-관리자 답장은 공유 DB를 보는 기존 LINE/카카오 챗 백엔드에서 기록되며 동일 테이블로 조회된다.
+폴링 방식: 프론트가 GET /api/chat/messages?conversation_id=&after=<last_id> 를 주기 호출한다.
+운영자 답변은 운영자 화면(routers/admin_chat.py)에서 같은 테이블에 기록되고, 이 폴링으로 나타난다.
+봇 응답을 언제 만드는지는 chat/service.py 의 CHAT_REPLY_MODE 설명을 볼 것.
 """
 
 from typing import Any
@@ -9,13 +10,9 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from chat import service
+from chat.service import ChatError
 from dependencies.auth import get_current_user
-from services.mysql_chat_service import (
-    create_message,
-    get_or_create_open_conversation,
-    list_messages,
-)
-from services.support_bot_service import build_reply
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -42,14 +39,19 @@ def _user_id(current_user: dict[str, Any]) -> str:
     return user_id
 
 
+def _http_error(error: ChatError) -> HTTPException:
+    return HTTPException(status_code=error.status_code, detail=error.message)
+
+
 @router.post("/conversations", response_model=ConversationResponse)
-async def open_conversation(
+def open_conversation(
     payload: ConversationRequest,
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> ConversationResponse:
-    conversation = get_or_create_open_conversation(
-        _user_id(current_user), payload.reservation_number
-    )
+    try:
+        conversation = service.open_conversation(_user_id(current_user), payload.reservation_number)
+    except ChatError as error:
+        raise _http_error(error) from error
     return ConversationResponse(
         id=conversation["id"],
         status=conversation["status"],
@@ -58,40 +60,21 @@ async def open_conversation(
 
 
 @router.get("/messages")
-async def get_messages(
+def get_messages(
     conversation_id: str = Query(...),
     after: int = Query(0, ge=0),
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, list[dict[str, Any]]]:
-    messages = list_messages(conversation_id, _user_id(current_user), after)
-    return {"messages": messages}
+    return {"messages": service.list_user_messages(conversation_id, _user_id(current_user), after)}
 
 
 @router.post("/messages")
-async def post_message(
+def post_message(
     payload: MessageInput,
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> dict[str, Any]:
-    body = payload.body.strip()
-    if not body:
-        raise HTTPException(status_code=400, detail="메시지를 입력해 주세요")
-
-    message = create_message(payload.conversation_id, _user_id(current_user), body)
-    if message is None:
-        raise HTTPException(status_code=404, detail="대화를 찾을 수 없습니다")
-
-    # 봇이 즉시 1차 응답을 남긴다. 답하지 못한 문의는 운영자 대기열로 넘어간다
-    # (운영자 목록에서 마지막 발신자가 user 또는 bot-fallback 인 대화로 판별).
-    bot = build_reply(body)
-    bot_message = create_message(
-        payload.conversation_id,
-        _user_id(current_user),
-        bot["reply"],
-        sender="bot",
-    )
-
-    return {
-        "message": message,
-        "botMessage": bot_message,
-        "needsAdmin": bot["needs_admin"],
-    }
+    """고객 메시지 저장. botMessage 는 inline 모드에서만 채워지고, worker 모드에서는 폴링으로 온다."""
+    try:
+        return service.send_user_message(payload.conversation_id, _user_id(current_user), payload.body)
+    except ChatError as error:
+        raise _http_error(error) from error
