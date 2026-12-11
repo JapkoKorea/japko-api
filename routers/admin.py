@@ -237,7 +237,9 @@ async def update_payment_status(
 
     if payload.confirm_reservation and payload.payment_status == "paid":
         try:
-            change_reservation_status(reservation_number, "confirmed", "결제 확인")
+            change_reservation_status(
+                reservation_number, "confirmed", admin_user_id=admin_id, reason="결제 확인"
+            )
             result["reservationStatus"] = "confirmed"
         except ReservationAdminError as error:
             # 결제 확인은 이미 끝났다. 예약 확정만 못 한 이유를 알려 준다.
