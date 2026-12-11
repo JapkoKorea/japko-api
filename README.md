@@ -65,6 +65,9 @@ docker-compose.yml   서버 배포 구성
 | `docs/PAYMENT_CHANNELS.md` | 계좌이체·스마트스토어 확인 흐름 |
 | `docs/RESERVATION_CHANGE_PLAN.md` | 예약 변경·취소·환불 |
 | `docs/CHAT_PLAN.md`, `docs/SUPPORT_BOT_PLAN.md` | 상담 채팅과 상담 봇 |
+| `docs/PLAN_REVIEW.md` | 전문가 5명 검토 종합: 먼저 할 일, 기획에서 바꿀 것, 실행 순서 |
+| `docs/AGENT_PLAN.md` | 에이전트·자동화 전체 기획(배차·상담·알림, 자율 단계, ML 시기) |
+| `docs/KAKAO_INQUIRY_ANALYSIS.md` | 카카오톡 채널 문의 분석 계획(지난 대화 배치 분석 → 상담톡 자동 수집) |
 | `docs/TODO_ADMIN_QUOTE.md` | 송영 견적 관리(미구현) |
 
 요금·예약금 정책 원문은 웹 저장소의 `docs/PRICING_DEPOSIT_POLICY.md` 에 있다.
