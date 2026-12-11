@@ -8,7 +8,8 @@
 ```mermaid
 flowchart LR
     U[브라우저] -->|japkokorea.com| W[web<br/>Next.js 15]
-    U -->|api.japkokorea.com| A[api<br/>FastAPI]
+    U -->|api.japkokorea.com<br/>예약, 로그인, 결제, 상담| A[api<br/>FastAPI]
+    W -.->|코스 상세 조회<br/>실패 시 정적 데이터| A
     U -.->|지도 표시, 장소 검색, 경로| G[Google Maps JS<br/>Places, Routes]
     U -.->|로그인 동의 화면| K[카카오 OAuth]
     A --> M[(MySQL 8<br/>japko_local)]
@@ -20,6 +21,8 @@ flowchart LR
 ```
 
 - **아직 운영 서버는 없다.** 위 그림은 배포 목표 구성이다. 바깥에서 HTTPS 를 받는 앞단(TLS)도 아직 정하지 않았다(6장)
+- web 은 화면(HTML·JS)만 내려준다. 예약, 로그인, 결제, 상담 같은 API 호출은 그 화면이 브라우저에서 api 로 직접 보낸다
+- web 서버가 api 를 직접 부르는 곳은 코스 상세 화면(`/tours/[id]`)의 코스 조회 하나다. 실패하면 web 안의 정적 코스 데이터로 보여준다. 지금은 공개 주소(`NEXT_PUBLIC_API_BASE_URL`)로 부르므로, 서버에 올리면 서버 안 주소(`http://api:8000`)로 바꾸는 편이 낫다
 - 지금 로컬 개발은 브라우저가 `localhost:3000`(웹)과 `localhost:5000`(API)에 직접 붙는다
 - 서버는 한 대다. web, api, chat-worker, mysql 네 컨테이너가 `docker compose` 로 함께 뜬다
 - 웹과 API 는 도메인이 다르지만 같은 등록 도메인(`japkokorea.com`) 아래 있다. 그래서 리프레시 쿠키가 same-site 로 동작한다
